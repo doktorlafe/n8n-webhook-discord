@@ -11,6 +11,7 @@ Automatizace pro naši Discord komunitu – novinky, denní dávky a soundboard,
 | `ai-news.json` | AI & vibecoding novinky (Simon Willison, The Verge, Ars Technica, OpenAI, Google AI, Hugging Face, MIT Tech Review, DeepMind) | každé 2 h |
 | `tech-news.json` | Tech novinky (Ars Technica, The Verge, BBC, Lupa.cz) | každé 2 h |
 | `gaming-news.json` | Herní novinky (Eurogamer, PC Gamer, IGN, RPS) | každé 2 h |
+| `retro-gaming-news.json` | 🕹️ Retro & nostalgie – PS2, PS1, N64, staré hry (Time Extension, Retro Dodo, RetroRGB, Hardcore Gaming 101, Retronauts) | každé 4 h |
 | `music-production-news.json` | Produkce hudby, pluginy, gear | každé 2 h |
 | `trap-news.json` | Trap / hip-hop scéna 🇺🇸 HipHopDX, XXL, The Source, HipHopWired, Uproxx, Vibe, Billboard · 🇨🇿 BBaRáK, HipHopStage.cz | každé 2 h |
 | `praha-news.json` | Co se děje v Praze | každé 2 h |
