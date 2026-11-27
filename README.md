@@ -12,7 +12,7 @@ Automatizace pro naši Discord komunitu – novinky, denní dávky a soundboard,
 | `tech-news.json` | Tech novinky (Ars Technica, The Verge, BBC, Lupa.cz) | každé 2 h |
 | `gaming-news.json` | Herní novinky (Eurogamer, PC Gamer, IGN, RPS) | každé 2 h |
 | `music-production-news.json` | Produkce hudby, pluginy, gear | každé 2 h |
-| `trap-news.json` | Trap / hip-hop scéna | každé 2 h |
+| `trap-news.json` | Trap / hip-hop scéna 🇺🇸 HipHopDX, XXL, The Source, HipHopWired, Uproxx, Vibe, Billboard · 🇨🇿 BBaRáK, HipHopStage.cz | každé 2 h |
 | `praha-news.json` | Co se děje v Praze | každé 2 h |
 | `epic-free-games.json` | Hry zdarma na Epic Games Store | denně 17:30 |
 | `guru-youtube.json` | Nová videa z vybraných YouTube kanálů | každých 30 min |
