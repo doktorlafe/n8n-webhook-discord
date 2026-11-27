@@ -1,0 +1,229 @@
+{
+  "name": "Praha News každé 2 h",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 2
+            }
+          ]
+        }
+      },
+      "id": "t1",
+      "name": "Každé 2 hodiny",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "t2",
+      "name": "Ruční test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.praguemorning.cz/feed/",
+        "options": {}
+      },
+      "id": "r0",
+      "name": "Prague Morning",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "url": "https://prazsky.denik.cz/rss/zpravy_region.html",
+        "options": {}
+      },
+      "id": "r1",
+      "name": "Pražský deník",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "url": "https://servis.idnes.cz/rss.aspx?c=prahah",
+        "options": {}
+      },
+      "id": "r2",
+      "name": "iDNES Praha",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "url": "https://pid.cz/feed/",
+        "options": {}
+      },
+      "id": "r3",
+      "name": "PID",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ⚙️ KONFIGURACE – URL Discord webhooku\nconst DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/XXX/YYY';\nconst ZDROJE = [\"Prague Morning\", \"Pražský deník\", \"iDNES Praha\", \"PID\"]; // názvy RSS nodů = ověřené zdroje\n\nconst now = Date.now();\nconst store = $getWorkflowStaticData('global');\nconst poslane = store.poslane || {};\n\n// Sesbírat články ze všech zdrojů (zdroj, který selhal, se přeskočí)\nconst norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();\nconst SLABE = /^(quoting |\\[sponsored\\]|sponsored|deal:|deals?\\b|podcast:|newsletter|weekly recap|this week in|daily deals|giveaway|soutěž)/i;\nconst clanky = [];\nfor (const zdroj of ZDROJE) {\n  let items = [];\n  try { items = $(zdroj).all(); } catch (e) { continue; }\n  for (const { json: a } of items) {\n    if (!a.link || !a.title) continue;\n    const cas = new Date(a.isoDate || a.pubDate || 0).getTime();\n    if (now - cas > 24 * 36e5) continue; // jen posledních 24 h\n    if (SLABE.test(a.title.trim())) continue; // citace, reklamy, slevy, souhrny\n    const text = (a.contentSnippet || a.content || '').replace(/<[^>]+>/g, '').replace(/\\s+/g, ' ').trim();\n    if (text.length < 200) continue; // krátké odkazy/poznámky = nic extra\n    const klic = norm(a.title);\n    clanky.push({ zdroj, a, cas, klic, delka: text.length });\n  }\n}\n\n// Dedup: odkaz i titulek; stejné téma z více zdrojů = bonus (je to důležitá zpráva)\nconst pocet = {};\nfor (const x of clanky) pocet[x.klic] = (pocet[x.klic] || 0) + 1;\nconst skore = x => (pocet[x.klic] - 1) * 3 + Math.min(x.delka, 2000) / 1000 - (now - x.cas) / (12 * 36e5);\nconst novy = clanky.filter(x => !poslane[x.a.link] && !poslane['t:' + x.klic]).sort((x, y) => skore(y) - skore(x))[0];\nif (!novy) return [];\nposlane[novy.a.link] = now;\nposlane['t:' + novy.klic] = now;\nfor (const k in poslane) if (now - poslane[k] > 7 * 864e5) delete poslane[k];\nstore.poslane = poslane;\n\nconst { zdroj, a, cas } = novy;\nconst popis = (a.contentSnippet || a.content || '').replace(/<[^>]+>/g, '').replace(/\\s+/g, ' ').trim();\nreturn [{ json: {\n  url: DISCORD_WEBHOOK_URL,\n  payload: {\n    username: 'Praha News',\n    allowed_mentions: { parse: [] },\n    embeds: [{\n      title: '🏙️ ' + a.title.slice(0, 250),\n      url: a.link,\n      description: popis.slice(0, 400) + (popis.length > 400 ? '…' : ''),\n      color: 0xF1C40F,\n      footer: { text: 'Zdroj: ' + zdroj },\n      timestamp: new Date(cas).toISOString(),\n    }],\n  },\n}}];\n"
+      },
+      "id": "c1",
+      "name": "Vybrat novinku",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "id": "d1",
+      "name": "Poslat na Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3
+    }
+  ],
+  "connections": {
+    "Ruční test": {
+      "main": [
+        [
+          {
+            "node": "Prague Morning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prague Morning": {
+      "main": [
+        [
+          {
+            "node": "Pražský deník",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pražský deník": {
+      "main": [
+        [
+          {
+            "node": "iDNES Praha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "iDNES Praha": {
+      "main": [
+        [
+          {
+            "node": "PID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PID": {
+      "main": [
+        [
+          {
+            "node": "Vybrat novinku",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vybrat novinku": {
+      "main": [
+        [
+          {
+            "node": "Poslat na Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Každé 2 hodiny": {
+      "main": [
+        [
+          {
+            "node": "Prague Morning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Prague"
+  }
+}

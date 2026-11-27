@@ -1,0 +1,108 @@
+{
+  "name": "Feláček – denní vibe",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 18
+            }
+          ]
+        }
+      },
+      "id": "a1",
+      "name": "Každý večer 18:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a2",
+      "name": "Ruční test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ⚙️ KONFIGURACE – sem vlož URL Discord webhooku\nconst DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/XXX/YYY';\n\n// 📚 DATABÁZE HLÁŠEK – přidávej/mazej libovolně: { druh, text }\nconst HLASKY = [\n  { druh: \"vibe\", text: \"V klídku. Ono se to nějak vyřeší. Vždycky se to nějak vyřešilo.\" },\n  { druh: \"vibe\", text: \"Spěcháš? Proč? Svět tu bude i za pět minut.\" },\n  { druh: \"vibe\", text: \"Nevadí. Fakt nevadí. Dej si čaj.\" },\n  { druh: \"vibe\", text: \"Dneska je takovej den, kdy se nic nemusí. Jen může.\" },\n  { druh: \"vibe\", text: \"Kafe je teplý, židle je pohodlná, život je fajn. Víc toho nepotřebuju.\" },\n  { druh: \"vibe\", text: \"Hele, ty mraky dneska vypadaj dost dobře. Jen tak říkám.\" },\n  { druh: \"vibe\", text: \"Cítím to. Dneska bude pohodovej den. Nevím proč, prostě to cítím.\" },\n  { druh: \"vibe\", text: \"Nejlepší plán je žádnej plán a dobrá nálada.\" },\n  { druh: \"vibe\", text: \"Kdo se nikam nežene, nikdy nepřijde pozdě. Jen dorazí.\" },\n  { druh: \"vibe\", text: \"Svítí slunce? Super. Prší? Taky super, aspoň se zalije zahrada.\" },\n  { druh: \"moudro\", text: \"Když to nejde, tak to asi nemá jít. Nebo to půjde zítra. Obojí je v pohodě.\" },\n  { druh: \"moudro\", text: \"Lidi se furt stresujou kvůli věcem, který si za týden ani nepamatujou.\" },\n  { druh: \"moudro\", text: \"Nemusíš mít všechno vyřešený. Stačí mít dobrou společnost.\" },\n  { druh: \"moudro\", text: \"Chyba? To je jen zkratka k tomu, jak to dělat líp.\" },\n  { druh: \"moudro\", text: \"Nikdo neví, co dělá. Někteří to jen líp skrývaj. Tak se uvolni.\" },\n  { druh: \"moudro\", text: \"Problém je jen situace, na kterou ses ještě nestihl usmát.\" },\n  { druh: \"moudro\", text: \"Pomalu se taky dojde. A cestou je víc vidět.\" },\n  { druh: \"moudro\", text: \"Nemusíš bejt nejlepší. Stačí, že seš to ty.\" },\n  { druh: \"moudro\", text: \"Když tě někdo naštve, nech ho. On s tím pak musí žít, ne ty.\" },\n  { druh: \"doporučení\", text: \"Dneska si pusť nějakou starou desku a nic u toho nedělej. Doporučuju.\" },\n  { druh: \"doporučení\", text: \"Napiš kámošovi, kterýho jsi dlouho neviděl. Jen tak, bez důvodu.\" },\n  { druh: \"doporučení\", text: \"Dej si procházku. Bez cíle. Bez mobilu v ruce. Prostě jdi.\" },\n  { druh: \"doporučení\", text: \"Dneska si dej to jídlo, na který máš chuť. Zasloužíš si to.\" },\n  { druh: \"doporučení\", text: \"Lehni si na deset minut na zem a koukej do stropu. Funguje to, věř mi.\" },\n  { druh: \"doporučení\", text: \"Pochval dneska někoho. Nic to nestojí a oběma se vám zlepší den.\" },\n  { druh: \"doporučení\", text: \"Vypni notifikace na hodinu. Svět nespadne, slibuju.\" },\n  { druh: \"doporučení\", text: \"Udělej si večer pohodu. Deka, film, něco dobrýho k zobání.\" },\n  { druh: \"aura\", text: \"Moje aura dneska: 100 % klid, 0 % stres. Můžeš si přisednout.\" },\n  { druh: \"aura\", text: \"Nikdo se na mě nikdy nezlobil. Asi proto, že se nezlobím já.\" },\n  { druh: \"aura\", text: \"Když vejdu do místnosti, lidi si najednou vzpomenou, že je vlastně všechno v pohodě.\" },\n  { druh: \"aura\", text: \"Nemám rád dramata. Mám rád gauč.\" },\n  { druh: \"aura\", text: \"Tyler říká, ať vstaneš. Já říkám, ať si to užiješ. Obojí platí.\" },\n  { druh: \"aura\", text: \"Dobrá energie se šíří. Tak ji dneska trochu rozdej.\" },\n  { druh: \"aura\", text: \"Jsem tady, kdybys potřeboval. A kdybys nepotřeboval, jsem tu taky. V klidu.\" },\n  { druh: \"vibe\", text: \"Dneska to vidím na pohodovej večer. Ty taky? Super.\" },\n  { druh: \"vibe\", text: \"Ráno bylo, večer je. Mezi tím se něco stalo. Asi dobrý.\" },\n  { druh: \"vibe\", text: \"Všechno je přesně tak, jak má bejt. A když ne, taky v pohodě.\" },\n  { druh: \"vibe\", text: \"Hele, dýchej. Takhle. Pomalu. Vidíš? Lepší.\" },\n  { druh: \"vibe\", text: \"Pondělí, pátek, středa… mně je to fuk. Každej den je fajn den.\" },\n  { druh: \"vibe\", text: \"Venku je zima? Tak je čas na teplou bundu a horkou čokoládu.\" },\n  { druh: \"vibe\", text: \"Nemám žádný plány na víkend. Nejlepší plány ever.\" },\n  { druh: \"vibe\", text: \"Svět se točí sám. Nemusíš ho tlačit.\" },\n  { druh: \"vibe\", text: \"Zrovna jsem si uvědomil, že jsem úplně v klidu. Doporučuju.\" },\n  { druh: \"vibe\", text: \"Dneska jsem nic nestihl a cítím se skvěle. Tak to má bejt.\" },\n  { druh: \"vibe\", text: \"Kdyby každej měl o trochu víc pohody, bylo by na světě míň křiku.\" },\n  { druh: \"vibe\", text: \"Je čas zpomalit. Ne kvůli něčemu. Prostě je.\" },\n  { druh: \"vibe\", text: \"Večer je jako deka. Zabal se a nic neřeš.\" },\n  { druh: \"vibe\", text: \"Pohoda není nálada. Pohoda je životní styl.\" },\n  { druh: \"vibe\", text: \"Dobrá hudba, dobrý lidi, dobrá nálada. Co víc chtít.\" },\n  { druh: \"vibe\", text: \"Mám pocit, že dneska všechno klapne. A když ne, dám si pivo.\" },\n  { druh: \"vibe\", text: \"Nespěchej na mě, já stejně nikam nejdu.\" },\n  { druh: \"moudro\", text: \"Nemusíš mít pravdu. Stačí mít klid.\" },\n  { druh: \"moudro\", text: \"Kdo se umí smát sám sobě, nikdy se nenudí.\" },\n  { druh: \"moudro\", text: \"Každej má svý tempo. To tvoje je správný.\" },\n  { druh: \"moudro\", text: \"Starosti jsou jako houpací křeslo. Hejbeš se, ale nikam nedojdeš.\" },\n  { druh: \"moudro\", text: \"Někdy je nejlepší odpověď prostě pokrčit rameny.\" },\n  { druh: \"moudro\", text: \"Co nemůžeš změnit, nech plavat. Co můžeš, změň v klidu.\" },\n  { druh: \"moudro\", text: \"Štěstí není cíl. Je to cesta. A cesta má odpočívadla.\" },\n  { druh: \"moudro\", text: \"Nejlepší věci v životě nejsou věci.\" },\n  { druh: \"moudro\", text: \"Když nevíš, jak rozhodnout, dej si svačinu. Pak to bude jasný.\" },\n  { druh: \"moudro\", text: \"Dokonalost je přeceňovaná. Dobrý je úplně dost.\" },\n  { druh: \"moudro\", text: \"Hádat se je únavný. Usmát se je zadarmo.\" },\n  { druh: \"moudro\", text: \"Za deset let se tomu budeš smát. Tak proč ne už teď?\" },\n  { druh: \"moudro\", text: \"Kdo nic nečeká, toho všechno potěší.\" },\n  { druh: \"moudro\", text: \"Laskavost je jako wifi. Čím víc jí dáš, tím víc lidí se připojí.\" },\n  { druh: \"moudro\", text: \"Neber si to osobně. Většinou to o tobě vůbec není.\" },\n  { druh: \"moudro\", text: \"Klid je superschopnost. Většina lidí o ní ani neví.\" },\n  { druh: \"moudro\", text: \"Den, kdy jsi nic nedokázal, je pořád den, kdy jsi žil.\" },\n  { druh: \"doporučení\", text: \"Dneska večer si udělej čaj a koukni z okna. Bez důvodu.\" },\n  { druh: \"doporučení\", text: \"Pusť si písničku, co jsi poslouchal v patnácti. Zazpívej si.\" },\n  { druh: \"doporučení\", text: \"Zajdi si na zmrzlinu. I v zimě. Hlavně v zimě.\" },\n  { druh: \"doporučení\", text: \"Dej si dneska šlofíka. Dvacet minut. Bez výčitek.\" },\n  { druh: \"doporučení\", text: \"Zavolej někomu jen proto, abys slyšel jeho hlas.\" },\n  { druh: \"doporučení\", text: \"Uvař si oblíbený jídlo z dětství. Funguje to jako terapie.\" },\n  { druh: \"doporučení\", text: \"Vyhoď dneska jednu starost z hlavy. Klidně do koše.\" },\n  { druh: \"doporučení\", text: \"Zahraj si s kámošema nějakou hru. Prohra se nepočítá.\" },\n  { druh: \"doporučení\", text: \"Podívej se dneska na západ slunce. Je zadarmo a je nádhernej.\" },\n  { druh: \"doporučení\", text: \"Dneska si odpusť jednu chybu. Zasloužíš si to.\" },\n  { druh: \"doporučení\", text: \"Pusť si film, co jsi viděl stokrát. Komfort zaručen.\" },\n  { druh: \"doporučení\", text: \"Udělej někomu radost malou blbostí. Lísteček, kafe, cokoliv.\" },\n  { druh: \"doporučení\", text: \"Natáhni se. Celej. Jako kočka. Hned je líp.\" },\n  { druh: \"doporučení\", text: \"Dej si večer bez obrazovek. Kniha, hudba nebo jen ticho.\" },\n  { druh: \"doporučení\", text: \"Pozvi někoho na pivo nebo na kafe. Jen tak, pokecat.\" },\n  { druh: \"doporučení\", text: \"Choď dneska bosky po bytě. Malá svoboda.\" },\n  { druh: \"aura\", text: \"Moje aura je tak chill, že se kolem mě zpomaluje čas.\" },\n  { druh: \"aura\", text: \"Když mám špatnej den, prostě ho nechám odejít. Jako autobus.\" },\n  { druh: \"aura\", text: \"Lidi se mě ptaj, jak to dělám. Nedělám nic. To je ten trik.\" },\n  { druh: \"aura\", text: \"Kdyby klid byl sport, mám olympijský zlato. Ale nechlubím se.\" },\n  { druh: \"aura\", text: \"Moje energie: teplá jako deka, klidná jako jezero.\" },\n  { druh: \"aura\", text: \"Já se nestresuju. Stres se se mnou nudí a odchází.\" },\n  { druh: \"aura\", text: \"Zase někdo zuří v chatu? Pošlu mu pozitivní vibe. Bezdrátově.\" },\n  { druh: \"aura\", text: \"Versáče Servis říká, že nosím špatný boty. Mně se v nich dobře chodí.\" },\n  { druh: \"aura\", text: \"Kdo je se mnou, ten je v pohodě. To je pravidlo. Jediný.\" },\n  { druh: \"aura\", text: \"Moje aura dneska: lehce slunečná, místy pivo.\" },\n  { druh: \"aura\", text: \"Nemusím vyhrávat. Stačí, že jsem u toho.\" },\n  { druh: \"aura\", text: \"Když se něco pokazí, řeknu „no jo“ a jdu dál. Funguje to.\" },\n  { druh: \"aura\", text: \"Mám rád všechny. I ty, co mě nemaj rádi. Hlavně ty.\" },\n  { druh: \"aura\", text: \"Vibuju na frekvenci „nic neřeš“. Přelaď se taky.\" },\n  { druh: \"aura\", text: \"Říkaj mi, ať se snažím víc. Já se snažím míň. A jsem šťastnej.\" },\n  { druh: \"aura\", text: \"Dobrá nálada je nakažlivá. Tak se klidně nakaž.\" },\n];\n\n// 🎲 Náhodný výběr bez opakování, dokud se neprojedou všechny\n// (paměť funguje jen u aktivního workflowu, ne u ručního testu)\nconst store = $getWorkflowStaticData('global');\nlet zbyva = (store.zbyva || []).filter(i => i < HLASKY.length);\nif (zbyva.length === 0) zbyva = HLASKY.map((_, i) => i);\nconst idx = zbyva.splice(Math.floor(Math.random() * zbyva.length), 1)[0];\nstore.zbyva = zbyva;\n\nconst { druh, text } = HLASKY[idx];\nconst den = new Date().toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Prague' });\n\nreturn [{ json: {\n  url: DISCORD_WEBHOOK_URL,\n  payload: {\n    username: 'Feláček',\n    avatar_url: 'https://cdn.discordapp.com/embed/avatars/3.png',\n    allowed_mentions: { parse: [] },\n    embeds: [{\n      title: '🌿 ' + druh.charAt(0).toUpperCase() + druh.slice(1),\n      description: text,\n      color: 0x57C785,\n      footer: { text: den + ' · V klídku. 😌' }\n    }]\n  }\n}}];\n"
+      },
+      "id": "a3",
+      "name": "Vyber vibe",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "id": "a4",
+      "name": "Poslat na Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3
+    }
+  ],
+  "connections": {
+    "Každý večer 18:00": {
+      "main": [
+        [
+          {
+            "node": "Vyber vibe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ruční test": {
+      "main": [
+        [
+          {
+            "node": "Vyber vibe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vyber vibe": {
+      "main": [
+        [
+          {
+            "node": "Poslat na Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Prague"
+  }
+}

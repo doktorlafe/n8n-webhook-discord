@@ -1,0 +1,175 @@
+{
+  "name": "Guru – nová videa z YouTube",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "id": "g1",
+      "name": "Každých 30 min",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "g2",
+      "name": "Ruční test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// 📺 SLEDOVANÉ KANÁLY – ID kanálu (začíná UC…). Popisek je jen pro tebe.\n// ID zjistíš: otevři kanál → Sdílet kanál → Kopírovat ID kanálu\nconst KANALY = [\n  { id: 'UC57XnvEucgy1b0VpwGZJkdQ', popisek: '@TylerDurdenMTC' },\n];\nreturn KANALY.map(k => ({ json: k }));"
+      },
+      "id": "g3",
+      "name": "Kanály",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://www.youtube.com/feeds/videos.xml?channel_id={{ $json.id }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 20000
+        }
+      },
+      "id": "g4",
+      "name": "YouTube RSS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ⚙️ KONFIGURACE\nconst DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/XXX/YYY';\n\nconst HLASKY = [\n  'Bratři a sestry, vesmír nám seslal nové video.',\n  'Guru meditoval a zjevilo se mu toto.',\n  'Ztište se. Přichází nový obsah.',\n  'Třetí oko vidí nový upload. Otevřete i ta svá dvě.',\n  'Kdo má uši, ať slyší. Kdo má oči, ať klikne.',\n  'Energie internetu se pohnula. Nové video je tu.',\n  'Guru vstal z lotosu jen kvůli tomuhle.',\n  'Osvícení je blíž, než myslíš. Přesně jedno kliknutí.',\n];\n\n// 🧪 TESTOVACÍ REŽIM: při ručním spuštění v editoru pošle nejnovější video z každého kanálu\nconst TEST = $execution.mode !== 'production';  // n8n vrací 'test' (editor) nebo 'production' (aktivní workflow)\n\nconst store = $getWorkflowStaticData('global');\nstore.videa ??= {};  // channelId -> [videoId…]\nconst dec = s => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"').replace(/&#39;/g, \"'\");\nconst kanaly = $('Kanály').all();\n\nconst out = [];\n$input.all().forEach((item, i) => {\n  const id = kanaly[i].json.id;\n  const xml = item.json.data;\n  if (typeof xml !== 'string' || !xml.includes('<feed')) return;  // feed kanálu se nepodařilo stáhnout\n  const kanal = dec(xml.match(/<title>([^<]*)<\\/title>/)?.[1] || kanaly[i].json.popisek);\n  const videa = [...xml.matchAll(/<entry>([\\s\\S]*?)<\\/entry>/g)].map(m => ({\n    id: m[1].match(/<yt:videoId>([^<]+)/)[1],\n    title: dec(m[1].match(/<title>([^<]*)/)[1]),\n  }));\n  const videno = TEST ? videa.slice(1).map(v => v.id) : store.videa[id];\n  if (videno) {  // první ostrý běh u kanálu jen zapamatuje stav, nic nepošle\n    for (const v of videa.filter(v => !videno.includes(v.id)).reverse()) {\n      out.push({ json: { url: DISCORD_WEBHOOK_URL, payload: {\n        username: 'Guru',\n        avatar_url: 'https://cdn.discordapp.com/embed/avatars/2.png',\n        allowed_mentions: { parse: [] },\n        content: (TEST ? '🧪 [TEST] ' : '🧘 ') + HLASKY[Math.floor(Math.random() * HLASKY.length)] + '\\n**' + kanal + '** – ' + v.title + '\\nhttps://www.youtube.com/watch?v=' + v.id,\n      } } });\n    }\n  }\n  if (!TEST) store.videa[id] = [...new Set([...videa.map(v => v.id), ...(videno || [])])].slice(0, 100);\n});\nreturn out;"
+      },
+      "id": "g5",
+      "name": "Nová videa",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "id": "g6",
+      "name": "Poslat na Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3
+    }
+  ],
+  "connections": {
+    "Každých 30 min": {
+      "main": [
+        [
+          {
+            "node": "Kanály",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ruční test": {
+      "main": [
+        [
+          {
+            "node": "Kanály",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kanály": {
+      "main": [
+        [
+          {
+            "node": "YouTube RSS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube RSS": {
+      "main": [
+        [
+          {
+            "node": "Nová videa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nová videa": {
+      "main": [
+        [
+          {
+            "node": "Poslat na Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Prague"
+  }
+}

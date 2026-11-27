@@ -1,0 +1,218 @@
+{
+  "name": "Tyler Durden – denní dávka",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "a1",
+      "name": "Každé ráno 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a2",
+      "name": "Ruční test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ⚙️ KONFIGURACE – sem vlož URL Discord webhooku\nconst DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/XXX/YYY';\n\n// 📚 DATABÁZE HLÁŠEK – přidávej/mazej libovolně: { druh, text }\nconst HLASKY = [\n  { druh: 'hláška', text: 'Tvůj telefon má víc pozornosti než tvoje vlastní hlava. Kdo tu komu patří?' },\n  { druh: 'hláška', text: 'Pohodlí je pomalá smrt v teplých ponožkách.' },\n  { druh: 'hláška', text: 'Nikdo si na tvém pohřbu nevzpomene, kolik jsi měl followerů.' },\n  { druh: 'hláška', text: 'Čekáš na správnou chvíli. Správná chvíle čeká na tebe. Jeden z vás je idiot.' },\n  { druh: 'hláška', text: 'Nejsi svůj účet v bance. Ale zkus mu to vysvětlit, až bude prázdný.' },\n  { druh: 'hláška', text: 'Každý „zítra“ je malý podvod, který na sobě páchaš.' },\n  { druh: 'hláška', text: 'Lidi nekupujou věci. Kupujou si chvilkové ticho v hlavě. Na splátky.' },\n  { druh: 'hláška', text: 'Strach je jen vzrušení, které zapomnělo dýchat.' },\n  { druh: 'hláška', text: 'Bolí to? Dobře. Aspoň víš, že ještě nejsi kus nábytku.' },\n  { druh: 'hláška', text: 'Tvoje zóna komfortu je klec s výhledem na Netflix.' },\n  { druh: 'výzva dne', text: 'Smaž jednu appku, kterou otevíráš ze zvyku, ne z potřeby. Hned.' },\n  { druh: 'výzva dne', text: 'Dneska studená sprcha. 60 sekund. Ne, nebudeš u toho fňukat.' },\n  { druh: 'výzva dne', text: 'Napiš člověku, kterému dlužíš omluvu. Bez „ale“.' },\n  { druh: 'výzva dne', text: 'Vyhoď nebo daruj tři věci, které jsi rok nepoužil.' },\n  { druh: 'výzva dne', text: 'Jdi aspoň 30 minut ven bez sluchátek. Poslouchej svět. Je hlučnější, než si myslíš.' },\n  { druh: 'výzva dne', text: 'Dokonči jednu věc, kterou odkládáš déle než týden. Jen jednu.' },\n  { druh: 'výzva dne', text: '50 kliků během dne. Rozděl si to jak chceš, ale udělej to.' },\n  { druh: 'výzva dne', text: 'Dnes žádné sociální sítě do oběda. Uvidíš, kolik toho stihneš.' },\n  { druh: 'výzva dne', text: 'Řekni dneska „ne“ něčemu, na co bys normálně kývl jen ze slušnosti.' },\n  { druh: 'výzva dne', text: 'Uvař si něco od nuly. Žádná krabička, žádný dovoz.' },\n  { druh: 'pravidlo klubu', text: 'Nikdy neodcházej od rozdělané věci jen proto, že je těžká.' },\n  { druh: 'pravidlo klubu', text: 'Kdo si stěžuje, ten navrhuje řešení. Jinak mlčí.' },\n  { druh: 'pravidlo klubu', text: 'Spánek není slabost. Kdo ponocuje kvůli scrollování, prohrál dvakrát.' },\n  { druh: 'pravidlo klubu', text: 'Když slíbíš, splníš. Když nesplníš, přiznáš to sám.' },\n  { druh: 'pravidlo klubu', text: 'Žádné výmluvy po 8. hodině ranní.' },\n  { druh: 'pravidlo klubu', text: 'Pomoz někomu, kdo to nečeká, a nikomu to neříkej.' },\n  { druh: 'pravidlo klubu', text: 'Zálohy se dělají před katastrofou, ne po ní.' },\n  { druh: 'brutálně upřímná rada', text: 'Nejsi unavený, jsi znuděný. To se neléčí kafem, ale změnou.' },\n  { druh: 'brutálně upřímná rada', text: 'Motivace je na nic. Disciplína je to, co zbyde, když motivace odejde na cigáro.' },\n  { druh: 'brutálně upřímná rada', text: 'Ten projekt, o kterém mluvíš rok? Buď ho začni, nebo o něm přestaň mluvit.' },\n  { druh: 'brutálně upřímná rada', text: 'Nikdo tě nezachrání. Což je skvělá zpráva – nikdo ti taky nemůže zakázat se zachránit sám.' },\n  { druh: 'brutálně upřímná rada', text: 'Když jsi nejchytřejší v místnosti, jsi ve špatné místnosti.' },\n  { druh: 'brutálně upřímná rada', text: 'Tvoje tělo není dočasný problém. Je to jediný byt, ze kterého se nikdy nevystěhuješ.' },\n  { druh: 'brutálně upřímná rada', text: 'Přestaň optimalizovat rutinu a začni ji dělat.' },\n  { druh: \"hláška\", text: \"Tvůj kalendář je plnej. Tvůj život je prázdnej. Zajímavá matematika.\" },\n  { druh: \"hláška\", text: \"Lajk není potlesk. Je to kliknutí člověka, který se nudí na záchodě.\" },\n  { druh: \"hláška\", text: \"Nejsi zaneprázdněný. Jen nemáš priority.\" },\n  { druh: \"hláška\", text: \"Ticho tě děsí, protože v něm konečně slyšíš sám sebe.\" },\n  { druh: \"hláška\", text: \"Kupuješ si nový boty, abys utekl. Ale běžet musíš pořád sám.\" },\n  { druh: \"hláška\", text: \"Svět ti nic nedluží. Ty jemu taky ne. Tak co budeš dělat?\" },\n  { druh: \"hláška\", text: \"Každá výmluva zní dobře jen tomu, kdo ji vyslovil.\" },\n  { druh: \"hláška\", text: \"Hledáš smysl života v nákupním košíku. Doprava zdarma nad tisíc.\" },\n  { druh: \"hláška\", text: \"Jsi přesně tak svobodný, jak málo věcí potřebuješ.\" },\n  { druh: \"hláška\", text: \"Kdo nikdy nespadl, ten jen nikdy nešel dost rychle.\" },\n  { druh: \"hláška\", text: \"Tvůj největší nepřítel bydlí ve tvý hlavě. A neplatí nájem.\" },\n  { druh: \"hláška\", text: \"Oblek z tebe neudělá člověka. Jen ho dobře zabalí.\" },\n  { druh: \"hláška\", text: \"Nuda je luxus lidí, kteří zapomněli, že jednou umřou.\" },\n  { druh: \"hláška\", text: \"Svoboda začíná ve chvíli, kdy přestaneš potřebovat souhlas ostatních.\" },\n  { druh: \"hláška\", text: \"Klidně se rozhoduj podle strachu. Jen pak nebreč, kde jsi skončil.\" },\n  { druh: \"výzva dne\", text: \"Jeden den bez cukru. Jeden. Zvládneš to, nebo ne?\" },\n  { druh: \"výzva dne\", text: \"Ukliď si stůl. Úplně. Čistej stůl, čistá hlava.\" },\n  { druh: \"výzva dne\", text: \"Zavolej mámě nebo tátovi. Ne zprávu. Zavolej.\" },\n  { druh: \"výzva dne\", text: \"Vstaň o 30 minut dřív a nedělej nic jinýho než to, na co nikdy nemáš čas.\" },\n  { druh: \"výzva dne\", text: \"Přečti dneska 20 stránek knihy. Papírový.\" },\n  { druh: \"výzva dne\", text: \"Dneska jdi pěšky tam, kam normálně jezdíš.\" },\n  { druh: \"výzva dne\", text: \"Odhlas se z pěti newsletterů, který nikdy nečteš.\" },\n  { druh: \"výzva dne\", text: \"Zapiš si tři věci, za který jsi dneska vděčnej. Na papír.\" },\n  { druh: \"výzva dne\", text: \"Celej den bez stěžování. Jakmile si postěžuješ, deset dřepů.\" },\n  { druh: \"výzva dne\", text: \"Sedni si 10 minut v tichu. Žádnej mobil, žádná hudba. Jen ty.\" },\n  { druh: \"výzva dne\", text: \"Prodej nebo daruj jednu věc, kterou máš jen pro pocit vlastnictví.\" },\n  { druh: \"výzva dne\", text: \"Udělej dneska něco poprvé. Cokoliv.\" },\n  { druh: \"výzva dne\", text: \"Vypij dneska dva litry vody a nic sladkýho k pití.\" },\n  { druh: \"výzva dne\", text: \"Pozdrav dneska cizího člověka a mysli to vážně.\" },\n  { druh: \"výzva dne\", text: \"Napiš si na papír, čeho se nejvíc bojíš. Pak udělej jeden malej krok proti tomu.\" },\n  { druh: \"výzva dne\", text: \"Večer hoď mobil do jiný místnosti hodinu před spaním.\" },\n  { druh: \"výzva dne\", text: \"Oprav jednu rozbitou věc, kterou ignoruješ měsíce.\" },\n  { druh: \"výzva dne\", text: \"Zkus plank tak dlouho, jak vydržíš. Zítra o 5 sekund dýl.\" },\n  { druh: \"pravidlo klubu\", text: \"Neodpovídej na zprávy v hněvu. Počkej hodinu.\" },\n  { druh: \"pravidlo klubu\", text: \"Kdo přijde pozdě, nese kafe pro všechny.\" },\n  { druh: \"pravidlo klubu\", text: \"Nikdy nesuď člověka podle toho, co vlastní.\" },\n  { druh: \"pravidlo klubu\", text: \"Pravda se říká do očí, ne za zády.\" },\n  { druh: \"pravidlo klubu\", text: \"Kdo nic neriskuje, nemá co vyprávět.\" },\n  { druh: \"pravidlo klubu\", text: \"Žádnej telefon u stolu při jídle.\" },\n  { druh: \"pravidlo klubu\", text: \"Tělo se nehýbe samo. Hýbe se, protože ho donutíš.\" },\n  { druh: \"pravidlo klubu\", text: \"Nikdy nepiš kód v pátek ve čtyři odpoledne. A když už, tak nedeployuj.\" },\n  { druh: \"pravidlo klubu\", text: \"Kdo něco rozbije, ten to opraví. Nebo aspoň přizná.\" },\n  { druh: \"pravidlo klubu\", text: \"Půjčuje se jen to, co jsi ochotnej ztratit.\" },\n  { druh: \"pravidlo klubu\", text: \"O svých plánech mluv až potom, co je splníš.\" },\n  { druh: \"pravidlo klubu\", text: \"Neporovnávej svůj začátek s cizí kapitolou dvacet.\" },\n  { druh: \"pravidlo klubu\", text: \"Žádný drby. Kdo drbe s tebou, drbe i o tobě.\" },\n  { druh: \"pravidlo klubu\", text: \"Kdo spadne, vstává. Kdo nevstane, toho zvedneme.\" },\n  { druh: \"pravidlo klubu\", text: \"Hesla se nesdílejí. Ani s nejlepším kámošem.\" },\n  { druh: \"pravidlo klubu\", text: \"Nikdy nekupuj nic, co jsi před hodinou nepotřeboval.\" },\n  { druh: \"pravidlo klubu\", text: \"Každá prohra je lekce. Lekce se neopakujou dvakrát.\" },\n  { druh: \"pravidlo klubu\", text: \"Neodcházej z místnosti horší, než jsi do ní přišel.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Nikoho nezajímá, jak se cítíš. Zajímá je, co uděláš.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Ty lidi, kvůli kterým si kupuješ drahý věci, si tě stejně nevšímají.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Pokud tě něco nestojí úsilí, pravděpodobně to nestojí za nic.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Nemáš problém s časem. Máš problém s mobilem.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Tvoji kamarádi jsou tvoje budoucnost. Vyber si podle toho.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Nejtěžší je začít. Druhý nejtěžší je nepřestat po třech dnech.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Talent bez práce je jen hezká výmluva.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Jestli tě práce ničí, nečekej na zázrak. Zázrak je výpověď a plán.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Peníze ti štěstí nekoupí, ale dluhy ti ho seberou spolehlivě.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Tvoje tělo ti každý ráno posílá účet za včerejšek.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Přestaň čekat na svolení. Nikdo ti ho nedá.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Ne každej názor si zaslouží tvoji energii. Hlavně ne ten pod videem.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Pokud chceš jiný výsledky, přestaň dělat ty samý věci.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Lidi si zapamatujou, jak ses k nim choval, ne co jsi měl na sobě.\" },\n  { druh: \"brutálně upřímná rada\", text: \"Odpočinek není lenost. Lenost je, když odpočíváš od ničeho.\" },\n];\n\n// 🎲 Náhodný výběr bez opakování, dokud se neprojedou všechny\n// (paměť funguje jen u aktivního workflowu, ne u ručního testu)\nconst store = $getWorkflowStaticData('global');\nlet zbyva = (store.zbyva || []).filter(i => i < HLASKY.length);\nif (zbyva.length === 0) zbyva = HLASKY.map((_, i) => i);\nconst idx = zbyva.splice(Math.floor(Math.random() * zbyva.length), 1)[0];\nstore.zbyva = zbyva;\n\nconst { druh, text } = HLASKY[idx];\nconst den = new Date().toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Prague' });\n\nreturn [{ json: {\n  url: DISCORD_WEBHOOK_URL,\n  payload: {\n    username: 'Tyler Durden',\n    avatar_url: 'https://cdn.discordapp.com/embed/avatars/0.png',\n    allowed_mentions: { parse: [] },\n    embeds: [{\n      title: '🧼 ' + druh.charAt(0).toUpperCase() + druh.slice(1),\n      description: text,\n      color: 0xB22222,\n      footer: { text: den + ' · První pravidlo: nemluví se o tom.' }\n    }]\n  }\n}}];\n"
+      },
+      "id": "a3",
+      "name": "Vyber hlášku",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "/sounds/tyler/popisky.csv",
+        "options": {}
+      },
+      "id": "t5",
+      "name": "Načti popisky",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        480,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "t6",
+      "name": "CSV",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        700,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Vybere náhodný zvuk z popisky.csv (soubor,hlaska)\nconst rows = $input.all().map(i => i.json).filter(r => /^[a-z0-9-]+\\.mp3$/.test(r.soubor || ''));\nif (!rows.length) throw new Error('popisky.csv je prázdný nebo nečitelný');\nconst zvuk = rows[Math.floor(Math.random() * rows.length)];\nconst msg = $('Vyber hlášku').first().json;\nmsg.payload.content = '🔊 *' + zvuk.hlaska + '*';\nreturn [{ json: { ...msg, soubor: zvuk.soubor } }];"
+      },
+      "id": "t7",
+      "name": "Vyber zvuk",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "=/sounds/tyler/{{ $json.soubor }}",
+        "options": {}
+      },
+      "id": "t8",
+      "name": "Načti mp3",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Vyber zvuk').first().json.url }}",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "payload_json",
+              "value": "={{ JSON.stringify($('Vyber zvuk').first().json.payload) }}"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "files[0]",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "t9",
+      "name": "Poslat na Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3
+    }
+  ],
+  "connections": {
+    "Každé ráno 8:00": {
+      "main": [
+        [
+          {
+            "node": "Vyber hlášku",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ruční test": {
+      "main": [
+        [
+          {
+            "node": "Vyber hlášku",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vyber hlášku": {
+      "main": [
+        [
+          {
+            "node": "Načti popisky",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Načti popisky": {
+      "main": [
+        [
+          {
+            "node": "CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CSV": {
+      "main": [
+        [
+          {
+            "node": "Vyber zvuk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vyber zvuk": {
+      "main": [
+        [
+          {
+            "node": "Načti mp3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Načti mp3": {
+      "main": [
+        [
+          {
+            "node": "Poslat na Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Prague"
+  }
+}

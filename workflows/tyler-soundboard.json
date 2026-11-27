@@ -1,0 +1,284 @@
+{
+  "name": "Tyler soundboard",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "soundboard",
+        "authentication": "basicAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "s1",
+      "name": "Soundboard",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        100
+      ],
+      "webhookId": "c0e1f6b2-7a4d-4b8e-9f3a-5d2c1e8b7a90"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/sounds/tyler/popisky.csv",
+        "options": {}
+      },
+      "id": "s2",
+      "name": "Načti popisky",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "s3",
+      "name": "CSV",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ⚙️ KONFIGURACE – URL Tylerova Discord webhooku\nconst DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/XXX/YYY';\n\nconst rows = $input.all().map(i => i.json).filter(r => /^[a-z0-9-]+\\.mp3$/.test(r.soubor || ''));\nconst chci = $('Soundboard').first().json.query?.play;\nconst zvuk = rows.find(r => r.soubor === chci);  // jen soubory ze seznamu – nic jiného z disku nepůjde\nreturn [{ json: {\n  play: !!zvuk,\n  soubor: zvuk?.soubor,\n  rows,\n  url: DISCORD_WEBHOOK_URL,\n  payload: zvuk && {\n    username: 'Tyler Durden',\n    avatar_url: 'https://cdn.discordapp.com/embed/avatars/0.png',\n    allowed_mentions: { parse: [] },\n    content: '🔊 *' + zvuk.hlaska + '*',\n  },\n} }];"
+      },
+      "id": "s4",
+      "name": "Router",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.play }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "s5",
+      "name": "Přehrát?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "=/sounds/tyler/{{ $json.soubor }}",
+        "options": {}
+      },
+      "id": "s6",
+      "name": "Načti mp3",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Router').first().json.url }}",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "payload_json",
+              "value": "={{ JSON.stringify($('Router').first().json.payload) }}"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "files[0]",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "s7",
+      "name": "Poslat na Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $('Router').first().json;\nconst esc = s => String(s).replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst hlaska = r.play ? r.rows.find(x => x.soubor === r.soubor).hlaska : '';\nconst tlacitka = r.rows\n  .slice().sort((a, b) => a.hlaska.localeCompare(b.hlaska, 'cs'))\n  .map(x => `<a class=\"b${x.soubor === r.soubor ? ' on' : ''}\" href=\"?play=${encodeURIComponent(x.soubor)}\">${esc(x.hlaska)}</a>`).join('');\nconst html = `<!doctype html><html lang=\"cs\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Tyler soundboard</title><style>\n:root{color-scheme:dark}body{margin:0;background:#111;color:#eee;font:16px/1.3 system-ui,sans-serif;padding:16px}\nh1{margin:0 0 4px;font-size:22px}p{margin:0 0 16px;color:#aaa}.ok{color:#7fd77f}\n.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}\n.b{display:flex;align-items:center;justify-content:center;text-align:center;min-height:64px;padding:10px;border-radius:12px;\nbackground:#2a1010;border:1px solid #b22222;color:#fff;text-decoration:none;font-weight:600}\n.b:hover,.b:focus-visible{background:#b22222;outline:none}.b.on{background:#b22222}\n</style></head><body><h1>🧼 Tyler soundboard</h1>\n<p>${r.play ? `<span class=\"ok\">✅ Odesláno do Discordu: „${esc(hlaska)}“</span>` : `Klikni a zvuk se pošle do Discordu. ${r.rows.length} hlášek.`}</p>\n<div class=\"g\">${tlacitka}</div></body></html>`;\nreturn [{ json: { html } }];"
+      },
+      "id": "s8",
+      "name": "Stránka",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "s9",
+      "name": "Odpověď",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Soundboard": {
+      "main": [
+        [
+          {
+            "node": "Načti popisky",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Načti popisky": {
+      "main": [
+        [
+          {
+            "node": "CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CSV": {
+      "main": [
+        [
+          {
+            "node": "Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Router": {
+      "main": [
+        [
+          {
+            "node": "Přehrát?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Přehrát?": {
+      "main": [
+        [
+          {
+            "node": "Načti mp3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stránka",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Načti mp3": {
+      "main": [
+        [
+          {
+            "node": "Poslat na Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poslat na Discord": {
+      "main": [
+        [
+          {
+            "node": "Stránka",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stránka": {
+      "main": [
+        [
+          {
+            "node": "Odpověď",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Prague"
+  }
+}

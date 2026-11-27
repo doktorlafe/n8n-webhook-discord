@@ -1,0 +1,6 @@
+# Audio (autorsky chraneny obsah) – drzi se jen lokalne na serveru s n8n
+sounds/
+*.zip
+*.mp3
+# Lokalni zalohy
+backup-*/

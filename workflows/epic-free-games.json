@@ -1,0 +1,138 @@
+{
+  "name": "Versáče Servis – Epic hry zdarma",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 17,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "e1",
+      "name": "Denně 17:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "e2",
+      "name": "Ruční test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=cs&country=CZ&allowCountries=CZ",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "e3",
+      "name": "Epic API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "jsCode": "// ⚙️ KONFIGURACE – URL webhooku Versáče Servis (VIP lounge)\nconst DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/XXX/YYY';\n\nconst UVOD = [\n  'Dámy a pánové, lounge s potěšením představuje tento týden VIP dárek. Zdarma. Slovo, které jinak nepoužíváme.',\n  'Hosté lounge dnes obdrží dárek. Neplatíte nic, což je vulgární, ale tentokrát to přehlédneme.',\n  'Majordomus přináší na stříbrném podnose hry zdarma. Prosím, berte rukavičkami.',\n  'Epic Games dnes rozdává. My jsme to pouze elegantně naservírovali.',\n  'Pro naše VIP hosty: dárek týdne. Kdo si ho nevyzvedne, bude zapsán do knihy hanby.',\n];\n\nconst now = Date.now();\nconst els = $json.data?.Catalog?.searchStore?.elements ?? [];\nconst offers = (e, key) => (e.promotions?.[key] ?? []).flatMap(g => g.promotionalOffers ?? []);\nconst isFree = o => o.discountSetting?.discountPercentage === 0;\nconst slug = e => e.catalogNs?.mappings?.[0]?.pageSlug || e.productSlug?.replace(/\\/home$/, '') || e.urlSlug;\nconst img = e => (e.keyImages.find(i => i.type === 'OfferImageWide') || e.keyImages[0])?.url;\nconst datum = d => new Date(d).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', timeZone: 'Europe/Prague' });\n\n// Aktuálně zdarma (bez her, které jsou zdarma vždy)\nconst ted = els.filter(e => e.price?.totalPrice?.originalPrice > 0)\n  .map(e => ({ e, o: offers(e, 'promotionalOffers').find(o => isFree(o) && new Date(o.startDate) <= now && new Date(o.endDate) > now) }))\n  .filter(x => x.o);\n\n// Neposílat znovu hry, které už oznámené byly\nconst store = $getWorkflowStaticData('global');\nconst poslane = store.poslane || {};\nconst nove = ted.filter(x => !poslane[x.e.id + x.o.startDate]);\nif (nove.length === 0) return [];\nfor (const x of nove) poslane[x.e.id + x.o.startDate] = now;\nfor (const k in poslane) if (now - poslane[k] > 60 * 864e5) delete poslane[k];\nstore.poslane = poslane;\n\nconst pristi = els.filter(e => offers(e, 'upcomingPromotionalOffers').some(isFree)).map(e => e.title);\n\nconst embeds = nove.slice(0, 9).map(({ e, o }) => ({\n  title: '🎁 ' + e.title,\n  url: 'https://store.epicgames.com/cs/p/' + slug(e),\n  description: (e.description || '').slice(0, 300),\n  color: 0xD4AF37,\n  image: { url: img(e) },\n  fields: [\n    { name: 'Běžná cena', value: '~~' + e.price.totalPrice.fmtPrice.originalPrice + '~~ → **ZDARMA**', inline: true },\n    { name: 'Do kdy', value: datum(o.endDate), inline: true },\n  ],\n}));\nif (pristi.length) embeds.push({ color: 0xD4AF37, title: '🔮 Příští týden v lounge', description: pristi.map(t => '• ' + t).join('\\n').slice(0, 1000) });\n\nreturn [{ json: {\n  url: DISCORD_WEBHOOK_URL,\n  payload: {\n    username: 'Versáče Servis',\n    avatar_url: 'https://cdn.discordapp.com/embed/avatars/4.png',\n    allowed_mentions: { parse: [] },\n    content: '🥂 ' + UVOD[Math.floor(Math.random() * UVOD.length)],\n    embeds,\n  },\n}}];\n"
+      },
+      "id": "e4",
+      "name": "Nové hry zdarma",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "id": "e5",
+      "name": "Poslat na Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3
+    }
+  ],
+  "connections": {
+    "Denně 17:30": {
+      "main": [
+        [
+          {
+            "node": "Epic API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ruční test": {
+      "main": [
+        [
+          {
+            "node": "Epic API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Epic API": {
+      "main": [
+        [
+          {
+            "node": "Nové hry zdarma",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nové hry zdarma": {
+      "main": [
+        [
+          {
+            "node": "Poslat na Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Prague"
+  }
+}

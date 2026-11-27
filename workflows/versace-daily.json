@@ -1,0 +1,108 @@
+{
+  "name": "Versáče Servis – VIP lounge",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 20
+            }
+          ]
+        }
+      },
+      "id": "a1",
+      "name": "Každý večer 20:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a2",
+      "name": "Ruční test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ⚙️ KONFIGURACE – sem vlož URL Discord webhooku\nconst DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/XXX/YYY';\n\n// 📚 DATABÁZE HLÁŠEK – přidávej/mazej libovolně: { druh, text }\nconst HLASKY = [\n  { druh: \"postřeh\", text: \"Jako pokud to neušil někdo v Miláně včera v Dioru, tak kdo by to nosil? To jsou VIP lidi.\" },\n  { druh: \"postřeh\", text: \"Pane, tohle tričko je z obchodního centra? Nebojte, nikomu to neřeknu. Jen si to zapíšu.\" },\n  { druh: \"postřeh\", text: \"Rychlá móda? Pro VIP existuje jen pomalá. Ručně, v Itálii, s certifikátem.\" },\n  { druh: \"postřeh\", text: \"Viděl jsem dnes někoho v pantoflích s ponožkami. Musel jsem si jít lehnout.\" },\n  { druh: \"postřeh\", text: \"Hodinky, které ukazují jen čas? Jak roztomile prosté.\" },\n  { druh: \"postřeh\", text: \"Kabelka za méně než měsíční nájem? To je přece taška na nákup.\" },\n  { druh: \"postřeh\", text: \"Pravá kůže, pravé zlato, pravé hedvábí. Falešný je tu jen úsměv obsluhy na hostech bez rezervace.\" },\n  { druh: \"postřeh\", text: \"Prosím, nenazývejte to „mikina“. Je to kašmírový svrchník pro neformální odpoledne.\" },\n  { druh: \"postřeh\", text: \"Šampaňské z Moravy? Pane, to je sekt. A sekt nalévám pouze do květin.\" },\n  { druh: \"postřeh\", text: \"Pane, váš parfém je cítit až do vestibulu. To je správně. Takhle se ohlašuje VIP.\" },\n  { druh: \"postřeh\", text: \"Bílé tenisky jsou přípustné pouze tehdy, pokud je nikdy neviděl chodník.\" },\n  { druh: \"postřeh\", text: \"Sleva? Prosím, toto slovo se v lounge nevyslovuje. Máme kvůli tomu cedulku.\" },\n  { druh: \"etiketa\", text: \"Do lounge se vstupuje pomalu. Spěchají jen lidé, kteří čekají na tramvaj.\" },\n  { druh: \"etiketa\", text: \"Kaviár se nejí lžičkou z nerezu. Pouze perleť. Nerez je pro polévku chudoby.\" },\n  { druh: \"etiketa\", text: \"Sklenici se drží za stopku. Za kalich ji drží jen turisté a barbaři.\" },\n  { druh: \"etiketa\", text: \"Účet se nikdy nekontroluje. Kontrolují ho lidé, kteří se ptají na cenu.\" },\n  { druh: \"etiketa\", text: \"Mobil na stole? Pouze pokud má zlatý kryt. Jinak do kapsy, děkuji.\" },\n  { druh: \"etiketa\", text: \"Na VIP se nečeká. VIP nechává čekat.\" },\n  { druh: \"etiketa\", text: \"Mluvte tišeji, pane. Bohatství se šeptá, chudoba se křičí.\" },\n  { druh: \"etiketa\", text: \"Selfie v lounge? Pouze se svolením majordoma a ve správném osvětlení.\" },\n  { druh: \"etiketa\", text: \"Smoking před osmou večer je vulgární. Po osmé je povinný.\" },\n  { druh: \"etiketa\", text: \"Nikdy se neptejte, kolik něco stojí. Pokud se musíte ptát, nemáte na to.\" },\n  { druh: \"etiketa\", text: \"Ubrousek se klade na klín, ne za límec. Nejsme v bistru, pane.\" },\n  { druh: \"etiketa\", text: \"Džíny na večeři? Pouze pokud jsou ručně šité a vybělené měsíčním svitem.\" },\n  { druh: \"servis\", text: \"Váš stůl je připraven. Ubrusy byly vyžehleny dvakrát. Jednou pro vás, jednou pro vaši pověst.\" },\n  { druh: \"servis\", text: \"Pane, led ve vaší sklenici je z ledovce. Švýcarského. Rakouský nebereme.\" },\n  { druh: \"servis\", text: \"Dnes podáváme vodu, která se nikdy nedotkla plastu. Ani myšlenky na plast.\" },\n  { druh: \"servis\", text: \"Váš oblíbený fotel byl přečalouněn. Starý vypadal, jako by na něm sedělo obyčejné publikum.\" },\n  { druh: \"servis\", text: \"Hudba dnes večer: jazz, potichu. Rap pouze na výslovné přání a se zavřenými dveřmi.\" },\n  { druh: \"servis\", text: \"Lanýže byly nastrouhány přímo nad vaším talířem. Zbytek jsme spálili, aby ho neměl nikdo jiný.\" },\n  { druh: \"servis\", text: \"Svíčky jsou ručně odlité ve Florencii. Vosk byl ručně utěšován, aby neplakal.\" },\n  { druh: \"servis\", text: \"Šatna je otevřena. Kabáty z umělé kožešiny prosím odevzdejte rovnou u služebního vchodu.\" },\n  { druh: \"servis\", text: \"Večerní menu je připraveno. Nemá ceny, pouze dojmy.\" },\n  { druh: \"servis\", text: \"Pane, vaše rezervace je potvrzena. Stejně jako vaše nadřazenost.\" },\n  { druh: \"servis\", text: \"Polštáře jsou plněné peřím labutí, které o to samy požádaly.\" },\n  { druh: \"servis\", text: \"Dnes vám nalijeme ročník, který je starší než většina hostů v ostatních podnicích.\" },\n  { druh: \"servis\", text: \"Parkování zajistí náš komorník. Pokud nemáte řidiče, předstíráme, že jsme to neviděli.\" },\n  { druh: \"VIP pravidlo\", text: \"VIP pravidlo č. 1: Nikdy nenoste stejný outfit dvakrát. Podruhé už je to uniforma.\" },\n  { druh: \"VIP pravidlo\", text: \"VIP pravidlo: Kdo přijde v teplákách, odchází zadním vchodem. Pokud vůbec.\" },\n  { druh: \"VIP pravidlo\", text: \"VIP pravidlo: Zlato se nosí s mírou. Mírou je, že se to ještě dá unést.\" },\n  { druh: \"VIP pravidlo\", text: \"VIP pravidlo: Nikdy neříkejte „hustý“. Říká se „exkluzivní“.\" },\n  { druh: \"VIP pravidlo\", text: \"VIP pravidlo: Dovolená se netráví. Dovolená se předvádí.\" },\n  { druh: \"VIP pravidlo\", text: \"VIP pravidlo: Jestli to máte i vy, už to není vzácné.\" },\n  { druh: \"VIP pravidlo\", text: \"VIP pravidlo: Spropitné je minimálně tolik, kolik stojí běžný oběd. Běžný pro běžné.\" },\n  { druh: \"VIP pravidlo\", text: \"VIP pravidlo: Logo se nenosí přes celé tričko. Pravá elegance poznává sama sebe.\" },\n  { druh: \"VIP pravidlo\", text: \"VIP pravidlo: Taška z obchodu se nese jen tehdy, pokud je z papíru silnějšího než vaše výmluvy.\" },\n  { druh: \"VIP pravidlo\", text: \"VIP pravidlo: Pozdní příchod je přípustný. Pozdní platba nikoliv.\" },\n  { druh: \"VIP pravidlo\", text: \"VIP pravidlo: Nikdy nepijte z plechovky. Ani když jste sami. Zvlášť když jste sami.\" },\n  { druh: \"VIP pravidlo\", text: \"VIP pravidlo: Kdo se ptá, jestli je to značkové, právě se přiznal, že není.\" },\n  { druh: \"VIP pravidlo\", text: \"VIP pravidlo: V lounge se nestěžuje. V lounge se pouze tiše povzdechne.\" },\n];\n\n// 🎲 Náhodný výběr bez opakování, dokud se neprojedou všechny\n// (paměť funguje jen u aktivního workflowu, ne u ručního testu)\nconst store = $getWorkflowStaticData('global');\nlet zbyva = (store.zbyva || []).filter(i => i < HLASKY.length);\nif (zbyva.length === 0) zbyva = HLASKY.map((_, i) => i);\nconst idx = zbyva.splice(Math.floor(Math.random() * zbyva.length), 1)[0];\nstore.zbyva = zbyva;\n\nconst { druh, text } = HLASKY[idx];\nconst den = new Date().toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Prague' });\n\nreturn [{ json: {\n  url: DISCORD_WEBHOOK_URL,\n  payload: {\n    username: 'Versáče Servis',\n    avatar_url: 'https://cdn.discordapp.com/embed/avatars/4.png',\n    allowed_mentions: { parse: [] },\n    embeds: [{\n      title: '🥂 ' + druh.charAt(0).toUpperCase() + druh.slice(1),\n      description: text,\n      color: 0xD4AF37,\n      footer: { text: den + ' · VIP Lounge · Pouze na pozvání.' }\n    }]\n  }\n}}];\n"
+      },
+      "id": "a3",
+      "name": "Vyber servis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "id": "a4",
+      "name": "Poslat na Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3
+    }
+  ],
+  "connections": {
+    "Každý večer 20:00": {
+      "main": [
+        [
+          {
+            "node": "Vyber servis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ruční test": {
+      "main": [
+        [
+          {
+            "node": "Vyber servis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vyber servis": {
+      "main": [
+        [
+          {
+            "node": "Poslat na Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Prague"
+  }
+}

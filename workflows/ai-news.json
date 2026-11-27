@@ -1,0 +1,349 @@
+{
+  "name": "AI & Vibecoding News každé 2 h",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 2
+            }
+          ]
+        }
+      },
+      "id": "t1",
+      "name": "Každé 2 hodiny",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "t2",
+      "name": "Ruční test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://simonwillison.net/atom/entries/",
+        "options": {}
+      },
+      "id": "r0",
+      "name": "Simon Willison",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+        "options": {}
+      },
+      "id": "r1",
+      "name": "The Verge AI",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "url": "https://arstechnica.com/ai/feed/",
+        "options": {}
+      },
+      "id": "r2",
+      "name": "Ars Technica AI",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "url": "https://openai.com/news/rss.xml",
+        "options": {}
+      },
+      "id": "r3",
+      "name": "OpenAI News",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "url": "https://blog.google/technology/ai/rss/",
+        "options": {}
+      },
+      "id": "r4",
+      "name": "Google AI Blog",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "url": "https://huggingface.co/blog/feed.xml",
+        "options": {}
+      },
+      "id": "r5",
+      "name": "Hugging Face Blog",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        1340,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ⚙️ KONFIGURACE – URL Discord webhooku\nconst DISCORD_WEBHOOK_URL = 'https://discord.com/api/webhooks/XXX/YYY';\nconst ZDROJE = [\"Simon Willison\", \"The Verge AI\", \"Ars Technica AI\", \"OpenAI News\", \"Google AI Blog\", \"Hugging Face Blog\", \"MIT Technology Review AI\", \"Google DeepMind\"]; // názvy RSS nodů = ověřené zdroje\n\nconst now = Date.now();\nconst store = $getWorkflowStaticData('global');\nconst poslane = store.poslane || {};\n\n// Sesbírat články ze všech zdrojů (zdroj, který selhal, se přeskočí)\nconst norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();\nconst SLABE = /^(quoting |\\[sponsored\\]|sponsored|deal:|deals?\\b|podcast:|newsletter|weekly recap|this week in|daily deals|giveaway|soutěž)/i;\nconst clanky = [];\nfor (const zdroj of ZDROJE) {\n  let items = [];\n  try { items = $(zdroj).all(); } catch (e) { continue; }\n  for (const { json: a } of items) {\n    if (!a.link || !a.title) continue;\n    const cas = new Date(a.isoDate || a.pubDate || 0).getTime();\n    if (now - cas > 24 * 36e5) continue; // jen posledních 24 h\n    if (SLABE.test(a.title.trim())) continue; // citace, reklamy, slevy, souhrny\n    const text = (a.contentSnippet || a.content || '').replace(/<[^>]+>/g, '').replace(/\\s+/g, ' ').trim();\n    if (text.length < 200) continue; // krátké odkazy/poznámky = nic extra\n    const klic = norm(a.title);\n    clanky.push({ zdroj, a, cas, klic, delka: text.length });\n  }\n}\n\n// Dedup: odkaz i titulek; stejné téma z více zdrojů = bonus (je to důležitá zpráva)\nconst pocet = {};\nfor (const x of clanky) pocet[x.klic] = (pocet[x.klic] || 0) + 1;\nconst skore = x => (pocet[x.klic] - 1) * 3 + Math.min(x.delka, 2000) / 1000 - (now - x.cas) / (12 * 36e5);\nconst novy = clanky.filter(x => !poslane[x.a.link] && !poslane['t:' + x.klic]).sort((x, y) => skore(y) - skore(x))[0];\nif (!novy) return [];\nposlane[novy.a.link] = now;\nposlane['t:' + novy.klic] = now;\nfor (const k in poslane) if (now - poslane[k] > 7 * 864e5) delete poslane[k];\nstore.poslane = poslane;\n\nconst { zdroj, a, cas } = novy;\nconst popis = (a.contentSnippet || a.content || '').replace(/<[^>]+>/g, '').replace(/\\s+/g, ' ').trim();\nreturn [{ json: {\n  url: DISCORD_WEBHOOK_URL,\n  payload: {\n    username: 'AI News',\n    allowed_mentions: { parse: [] },\n    embeds: [{\n      title: '🤖 ' + a.title.slice(0, 250),\n      url: a.link,\n      description: popis.slice(0, 400) + (popis.length > 400 ? '…' : ''),\n      color: 0x9B59B6,\n      footer: { text: 'Zdroj: ' + zdroj },\n      timestamp: new Date(cas).toISOString(),\n    }],\n  },\n}}];\n"
+      },
+      "id": "c1",
+      "name": "Vybrat novinku",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      },
+      "id": "d1",
+      "name": "Poslat na Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1800,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3
+    },
+    {
+      "parameters": {
+        "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed",
+        "options": {}
+      },
+      "id": "rx0",
+      "name": "MIT Technology Review AI",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        1560,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "url": "https://deepmind.google/blog/rss.xml",
+        "options": {}
+      },
+      "id": "rx1",
+      "name": "Google DeepMind",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        1780,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2
+    }
+  ],
+  "connections": {
+    "Ruční test": {
+      "main": [
+        [
+          {
+            "node": "Simon Willison",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simon Willison": {
+      "main": [
+        [
+          {
+            "node": "The Verge AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Verge AI": {
+      "main": [
+        [
+          {
+            "node": "Ars Technica AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ars Technica AI": {
+      "main": [
+        [
+          {
+            "node": "OpenAI News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI News": {
+      "main": [
+        [
+          {
+            "node": "Google AI Blog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google AI Blog": {
+      "main": [
+        [
+          {
+            "node": "Hugging Face Blog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hugging Face Blog": {
+      "main": [
+        [
+          {
+            "node": "MIT Technology Review AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vybrat novinku": {
+      "main": [
+        [
+          {
+            "node": "Poslat na Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MIT Technology Review AI": {
+      "main": [
+        [
+          {
+            "node": "Google DeepMind",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google DeepMind": {
+      "main": [
+        [
+          {
+            "node": "Vybrat novinku",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Každé 2 hodiny": {
+      "main": [
+        [
+          {
+            "node": "Simon Willison",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Prague"
+  }
+}
