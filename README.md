@@ -1,4 +1,4 @@
-# Tyler Durden Discord 🧼
+# Webhooks > n8n for Discord   🧼
 
 Automatizace pro naši Discord komunitu – novinky, denní dávky a soundboard, všechno postavené na [n8n](https://n8n.io) a Discord webhoocích.
 
